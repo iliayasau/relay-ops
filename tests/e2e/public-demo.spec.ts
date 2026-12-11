@@ -84,3 +84,21 @@ test("hosted demo isolates browsers while preserving each visitor workflow", asy
     await other.close();
   }
 });
+
+test("returns keyboard focus after dismissing the incident demo", async ({ page }) => {
+  await page.goto("/");
+  const declareIncident = page.getByRole("button", { name: "Declare incident" });
+  await expect(declareIncident).toBeEnabled();
+  const dialog = page.getByRole("dialog", { name: "Declare an incident" });
+
+  await declareIncident.press("Enter");
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Incident title").fill("Unsaved keyboard demo");
+  await page.keyboard.press("Escape");
+
+  await expect(dialog).not.toBeVisible();
+  await expect(declareIncident).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Incident title")).toBeEmpty();
+});
