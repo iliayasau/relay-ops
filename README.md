@@ -71,7 +71,16 @@ To return to durable local mode, clear `DEMO_MODE` and `PUBLIC_ORIGIN` before re
 - **Status page:** read-only health and fixed public incident summaries for the current workspace. Internal titles, descriptions, notes and operator identities are never returned by its API.
 - **Preview state:** loading, empty and error presentations without changing stored data.
 
-Try declaring a SEV1 incident for Object storage, assigning Theo Martin, and resolving it with a recovery note. Reload and check the timeline and status page.
+## Three-minute demo: from incident to public status
+
+Use the [live demo](https://relay-ops.onrender.com) or the local workspace. Use fictional information only.
+
+1. Select **Declare incident**. Set the title to `Storage upload disruption`, choose **Object storage** and **SEV1**, and enter `Uploads are timing out in the demo region.` as the initial update. Select **Create incident**.
+2. Open the incident, select **Theo Martin** as the incident lead, change **Status** to **Resolved**, and enter `Recovery confirmed after the storage configuration rollback.` as the response update. Select **Save update**.
+3. Reload, select the **Resolved** filter, and search for `Storage upload disruption`. Open it and check that the assignment and recovery note persisted.
+4. In the same browser session, open **/status**. The status page shows **Object storage incident** as **Resolved**, but does not expose the title you entered, the recovery note, or the incident lead.
+
+In the **hosted** demo, opening the workspace in a separate browser profile or private window starts a different sandbox, so it will not see the incident you created. Another tab in the same browser session shares that sandbox.
 
 ## Architecture
 
