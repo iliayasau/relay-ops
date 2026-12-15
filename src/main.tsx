@@ -32,6 +32,15 @@ import "@fontsource/dm-sans/700.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
 
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function api(path: string, body?: unknown, method = "POST") {
   const response = await fetch(
     path,
@@ -45,7 +54,10 @@ async function api(path: string, body?: unknown, method = "POST") {
   );
   const result = await response.json();
   if (!response.ok)
-    throw new Error(result.error || "Request failed. Please try again.");
+    throw new ApiError(
+      result.error || "Request failed. Please try again.",
+      response.status,
+    );
   return result;
 }
 const time = (date: string) =>
@@ -777,7 +789,14 @@ function IncidentDetail({
   incident: Incident;
   onSaved: (id: number) => Promise<void>;
 }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{
+    message: string;
+    conflict: boolean;
+  } | null>(null);
+  const errorNotice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error?.conflict) errorNotice.current?.focus();
+  }, [error]);
   const [busy, setBusy] = useState(false);
   return (
     <>
@@ -791,7 +810,7 @@ function IncidentDetail({
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          setError("");
+          setError(null);
           const f = new FormData(e.currentTarget);
           try {
             await api(
@@ -801,7 +820,10 @@ function IncidentDetail({
             );
             await onSaved(i.id);
           } catch (err) {
-            setError((err as Error).message);
+            setError({
+              message: (err as Error).message,
+              conflict: err instanceof ApiError && err.status === 409,
+            });
           } finally {
             setBusy(false);
           }
@@ -837,8 +859,13 @@ function IncidentDetail({
           />
         </label>
         {error && (
-          <p role="alert" className="form-error">
-            {error}
+          <p
+            ref={errorNotice}
+            role="alert"
+            tabIndex={error.conflict ? -1 : undefined}
+            className="form-error"
+          >
+            {error.message}
           </p>
         )}
         <div className="form-actions">

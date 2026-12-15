@@ -48,6 +48,7 @@ test("a stale incident update is rejected without losing the draft or overwritin
   await expect(staleDialog.getByRole("alert")).toHaveText(
     "This incident changed in another session. Refresh before saving.",
   );
+  await expect(staleDialog.getByRole("alert")).toBeFocused();
   await expect(staleNote).toHaveValue(staleUpdate);
   await expect(staleLead).toHaveValue("Alex Rivera");
 
