@@ -1,11 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test("a stale incident update is rejected without losing the draft or overwriting the saved update", async ({
+test("a stale incident update preserves the draft and can be reapplied after refresh", async ({
   page,
   context,
 }) => {
   const otherTab = await context.newPage();
-  const title = "Conflicting updates to a webhook incident";
+  const title = `Conflicting updates to a webhook incident ${randomUUID().slice(0, 8)}`;
   const firstUpdate = "Webhook deliveries recovered after clearing the queue.";
   const staleUpdate = "Webhook failures still need investigation.";
 
@@ -62,4 +63,23 @@ test("a stale incident update is rejected without losing the draft or overwritin
     staleDialog.getByText(firstUpdate, { exact: false }),
   ).toHaveCount(1);
   await expect(staleDialog.getByText(staleUpdate)).toHaveCount(0);
+
+  await staleDialog.getByLabel("Response update").fill(staleUpdate);
+  await staleDialog.getByRole("button", { name: "Save update" }).click();
+  await expect(staleDialog).not.toBeVisible();
+
+  await page.reload();
+  await openIncident(page);
+  await expect(currentDialog.getByLabel("Status", { exact: true })).toHaveValue(
+    "Monitoring",
+  );
+  await expect(currentDialog.getByLabel("Incident lead")).toHaveValue(
+    "Theo Martin",
+  );
+  await expect(
+    currentDialog.getByText(firstUpdate, { exact: false }),
+  ).toHaveCount(1);
+  await expect(
+    currentDialog.getByText(staleUpdate, { exact: true }),
+  ).toHaveCount(1);
 });
