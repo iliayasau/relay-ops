@@ -127,6 +127,12 @@ export function openStore(
           minutes,
         ]) => {
           const date = new Date(now - minutes * 60000).toISOString();
+          const updatedAt =
+            status === "Investigating"
+              ? date
+              : new Date(
+                  now - (status === "Resolved" ? 1380 : 20) * 60000,
+                ).toISOString();
           const result = db
             .prepare(
               "INSERT INTO incidents(title,description,serviceId,severity,assignee,status,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?,?)",
@@ -139,7 +145,7 @@ export function openStore(
               assignee,
               status,
               date,
-              date,
+              updatedAt,
             );
           event(
             Number(result.lastInsertRowid),
@@ -150,9 +156,7 @@ export function openStore(
             event(
               Number(result.lastInsertRowid),
               `Status changed to ${status}. ${status === "Resolved" ? "Recovery verified; no further errors observed in the demo window." : "Workers scaled up. Watching queue depth before closing."}`,
-              new Date(
-                now - (status === "Resolved" ? 1380 : 20) * 60000,
-              ).toISOString(),
+              updatedAt,
             );
         },
       );
