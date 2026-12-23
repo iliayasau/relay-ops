@@ -71,6 +71,26 @@ test("public status is an exact allowlist without operator content or internal f
     store.db.close();
   }
 });
+test("seeded incidents expose the most recent timeline timestamp on the public status page", async () => {
+  const store = openStore(":memory:");
+  const app = createApp(store);
+  try {
+    const internal = await request(app).get("/api/snapshot").expect(200);
+    const { body } = await request(app).get("/api/public/status").expect(200);
+    for (const incident of internal.body.incidents) {
+      assert.equal(incident.updatedAt, incident.events[0].createdAt);
+      assert.equal(
+        body.incidents.find((row: { id: number }) => row.id === incident.id)
+          .updatedAt,
+        incident.events[0].createdAt,
+      );
+      if (incident.events.length > 1)
+        assert.ok(incident.updatedAt > incident.createdAt);
+    }
+  } finally {
+    store.db.close();
+  }
+});
 test("create, update, timeline and derived health persist across database reopen", async () => {
   const folder = mkdtempSync(join(tmpdir(), "relay-test-"));
   const path = join(folder, "test.sqlite");
