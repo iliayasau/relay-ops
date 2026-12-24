@@ -25,7 +25,7 @@ export function createApp(
     next();
   });
   app.use((req, res, next) => {
-    if (req.path.startsWith("/api/"))
+    if (/^\/api\//i.test(req.path))
       res.locals.store = demo ? demo.resolve(req, res) : store;
     next();
   });

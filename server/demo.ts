@@ -109,7 +109,8 @@ export function createDemo(options: DemoOptions) {
             409,
             "Your demo session expired. Refresh to start a fresh workspace.",
           );
-        if (!["/api/snapshot", "/api/public/status"].includes(req.path))
+        const route = req.path.toLowerCase().replace(/\/$/, "");
+        if (!["/api/snapshot", "/api/public/status"].includes(route))
           throw new DomainError(404, "Endpoint not found.");
         consume(creationBudget, options.sessionsPerMinute ?? 30, res);
         if (sessions.size >= (options.maxSessions ?? 50)) {
