@@ -221,3 +221,26 @@ test("storage caps reject growth atomically without extra events", () => {
     store.db.close();
   }
 });
+
+test("API route aliases use the same isolated workspace and mutation guards", async (t) => {
+  const demo = createDemo({ origin });
+  t.after(() => demo.close());
+  const app = createApp(undefined, demo);
+  const visitor = request.agent(app);
+  await visitor.get("/API/snapshot/").expect(200);
+  await visitor
+    .get("/API/snapshot/")
+    .set("Sec-Fetch-Site", "cross-site")
+    .expect(403);
+  await visitor.post("/API/incidents/").send(incident).expect(403);
+  await visitor
+    .post("/API/incidents/")
+    .set("Origin", origin)
+    .send(incident)
+    .expect(201);
+  const snapshot = await visitor.get("/api/snapshot").expect(200);
+  assert.equal(snapshot.body.incidents.length, 4);
+  const publicView = await visitor.get("/API/PUBLIC/STATUS/").expect(200);
+  assert.equal(publicView.body.incidents.length, 4);
+  await request(app).get("/api/public/status/").expect(200);
+});
