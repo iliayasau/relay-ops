@@ -72,6 +72,18 @@ export function createApp(
         res.status(error.status).json({ error: error.message });
         return;
       }
+      if (
+        typeof error === "object" &&
+        error &&
+        "type" in error &&
+        (error.type === "charset.unsupported" ||
+          error.type === "encoding.unsupported")
+      ) {
+        res
+          .status(415)
+          .json({ error: "Unsupported JSON charset or encoding." });
+        return;
+      }
       if (error instanceof SyntaxError) {
         res.status(400).json({ error: "Request must contain valid JSON." });
         return;
