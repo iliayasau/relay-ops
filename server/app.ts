@@ -46,7 +46,7 @@ export function createApp(
   });
   app.patch("/api/incidents/:id", (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id < 1)
+    if (!Number.isSafeInteger(id) || id < 1 || String(id) !== req.params.id)
       throw new DomainError(400, "Invalid incident identifier.");
     res.json(requestStore(res).update(id, req.body));
   });

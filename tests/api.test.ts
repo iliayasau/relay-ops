@@ -199,3 +199,33 @@ test("concurrent editors cannot overwrite a newer response", async () => {
     store.db.close();
   }
 });
+test("incident updates reject non-decimal identifier aliases without mutating the record", async () => {
+  const store = openStore(":memory:");
+  const app = createApp(store);
+  try {
+    const id = store.create(valid).id;
+    const update = {
+      version: 1,
+      status: "Identified",
+      assignee: "Maya Chen",
+      note: "Investigating the root cause.",
+    };
+    for (const alias of [
+      `${id}e0`,
+      `0x${id.toString(16)}`,
+      `${id}.0`,
+      `%20${id}`,
+      `0${id}`,
+      `${id}%0A`,
+      "9007199254740992",
+    ]) {
+      await request(app).patch(`/api/incidents/${alias}`).send(update).expect(400);
+      assert.equal(store.get(id).version, 1);
+      assert.equal(store.get(id).events.length, 1);
+    }
+    await request(app).patch(`/api/incidents/${id}`).send(update).expect(200);
+    assert.equal(store.get(id).version, 2);
+  } finally {
+    store.db.close();
+  }
+});
