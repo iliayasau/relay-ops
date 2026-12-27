@@ -199,3 +199,26 @@ test("concurrent editors cannot overwrite a newer response", async () => {
     store.db.close();
   }
 });
+
+test("unsupported JSON charset and encoding reject writes without a server error", async () => {
+  const store = openStore(":memory:");
+  const app = createApp(store);
+  const before = store.snapshot();
+  try {
+    const headersToCheck: Record<string, string>[] = [
+      { "Content-Type": "application/json; charset=iso-8859-1" },
+      { "Content-Type": "application/json", "Content-Encoding": "unknown" },
+    ];
+    for (const headers of headersToCheck) {
+      const response = await request(app)
+        .post("/api/incidents")
+        .set(headers)
+        .send(JSON.stringify(valid))
+        .expect(415);
+      assert.match(response.body.error, /unsupported/i);
+    }
+    assert.deepEqual(store.snapshot(), before);
+  } finally {
+    store.db.close();
+  }
+});
