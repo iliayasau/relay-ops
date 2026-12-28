@@ -61,7 +61,7 @@ npm run build
 npm start
 ```
 
-To return to durable local mode, clear `DEMO_MODE` and `PUBLIC_ORIGIN` before restarting. `/healthz` does not create a session and remains available when demo capacity is full. It reports process readiness, not external monitoring or an uptime guarantee.
+To return to durable local mode, clear `DEMO_MODE` and `PUBLIC_ORIGIN` before restarting. `/healthz` does not create a session and remains available when demo capacity is full. It reports process readiness, not external monitoring or an uptime guarantee. Cookie-less HEAD probes of the snapshot and public-status APIs also return headers without allocating a workspace.
 
 ## Explore
 

@@ -244,3 +244,36 @@ test("API route aliases use the same isolated workspace and mutation guards", as
   assert.equal(publicView.body.incidents.length, 4);
   await request(app).get("/api/public/status/").expect(200);
 });
+
+test("HEAD probes do not exhaust the demo session creation budget or allocate a visitor store", async (t) => {
+  const demo = createDemo({ origin, maxSessions: 1, sessionsPerMinute: 1 });
+  t.after(() => demo.close());
+  const app = createApp(undefined, demo);
+
+  for (const path of ["/api/snapshot", "/API/PUBLIC/STATUS/"]) {
+    const probe = await request(app).head(path).expect(200);
+    assert.equal(probe.headers["set-cookie"], undefined);
+    assert.equal(probe.headers["cache-control"], "no-store");
+    assert.match(probe.headers.vary, /Cookie/);
+    assert.match(probe.headers["content-type"], /application\/json/);
+    assert.equal(probe.text, undefined);
+  }
+
+  await request(app).head("/api/unknown").expect(404);
+  await request(app)
+    .head("/api/snapshot")
+    .set("Sec-Fetch-Site", "cross-site")
+    .expect(403);
+
+  const visitor = request.agent(app);
+  const snapshot = await visitor.get("/api/snapshot").expect(200);
+  assert.ok(snapshot.headers["set-cookie"]);
+  assert.equal(snapshot.body.incidents.length, 3);
+  await visitor.head("/api/public/status").expect(200);
+  await visitor
+    .post("/api/incidents")
+    .set("Origin", origin)
+    .send(incident)
+    .expect(201);
+  await request(app).get("/api/snapshot").expect(429);
+});
