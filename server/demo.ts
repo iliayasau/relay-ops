@@ -80,7 +80,7 @@ export function createDemo(options: DemoOptions) {
   const timer = setInterval(sweep, 60000);
   timer.unref();
   return {
-    resolve(req: Request, res: Response): Store {
+    resolve(req: Request, res: Response): Store | null {
       res.vary("Cookie");
       consume(globalBudget, options.requestsPerMinute ?? 300, res);
       const mutation = req.method !== "GET" && req.method !== "HEAD";
@@ -112,6 +112,7 @@ export function createDemo(options: DemoOptions) {
         const route = req.path.toLowerCase().replace(/\/$/, "");
         if (!["/api/snapshot", "/api/public/status"].includes(route))
           throw new DomainError(404, "Endpoint not found.");
+        if (req.method === "HEAD") return null;
         consume(creationBudget, options.sessionsPerMinute ?? 30, res);
         if (sessions.size >= (options.maxSessions ?? 50)) {
           res.set("Retry-After", "60");

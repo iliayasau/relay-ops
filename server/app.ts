@@ -25,8 +25,14 @@ export function createApp(
     next();
   });
   app.use((req, res, next) => {
-    if (/^\/api\//i.test(req.path))
-      res.locals.store = demo ? demo.resolve(req, res) : store;
+    if (/^\/api\//i.test(req.path)) {
+      const resolvedStore = demo ? demo.resolve(req, res) : store;
+      if (resolvedStore === null) {
+        res.type("application/json").status(200).end();
+        return;
+      }
+      res.locals.store = resolvedStore;
+    }
     next();
   });
   app.use(express.json({ limit: "16kb" }));
