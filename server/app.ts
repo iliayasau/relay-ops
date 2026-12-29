@@ -84,6 +84,14 @@ export function createApp(
           .json({ error: "Unsupported JSON charset or encoding." });
         return;
       }
+      if (
+        error instanceof URIError &&
+        "status" in error &&
+        error.status === 400
+      ) {
+        res.status(400).json({ error: "Invalid incident identifier." });
+        return;
+      }
       if (error instanceof SyntaxError) {
         res.status(400).json({ error: "Request must contain valid JSON." });
         return;
