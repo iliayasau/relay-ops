@@ -106,6 +106,17 @@ export function createApp(
         typeof error === "object" &&
         error &&
         "status" in error &&
+        error.status === 400 &&
+        "expose" in error &&
+        error.expose === true
+      ) {
+        res.status(400).json({ error: "Request body could not be read." });
+        return;
+      }
+      if (
+        typeof error === "object" &&
+        error &&
+        "status" in error &&
         error.status === 413
       ) {
         res.status(413).json({ error: "Request body is too large." });
