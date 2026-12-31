@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { openStore } from "../server/store.ts";
 import { createApp } from "../server/app.ts";
@@ -249,6 +252,45 @@ test("incident updates reject non-decimal identifier aliases without mutating th
     }
     await request(app).patch(`/api/incidents/${id}`).send(update).expect(200);
     assert.equal(store.get(id).version, 2);
+  } finally {
+    store.db.close();
+  }
+});
+
+test("corrupt compressed JSON is rejected with a client error without writes", async () => {
+  const store = openStore(":memory:");
+  const app = createApp(store);
+  const before = store.snapshot();
+  try {
+    for (const encoding of ["gzip", "deflate", "br"]) {
+      const response = await request(app)
+        .post("/api/incidents")
+        .set("Content-Type", "application/json")
+        .set("Content-Encoding", encoding)
+        .send("broken")
+        .expect(400);
+      assert.equal(response.body.error, "Request body could not be read.");
+      assert.deepEqual(store.snapshot(), before);
+    }
+    const server = app.listen(0, "127.0.0.1");
+    try {
+      await once(server, "listening");
+      const { port } = server.address() as AddressInfo;
+      const created = await fetch(`http://127.0.0.1:${port}/api/incidents`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Encoding": "gzip",
+        },
+        body: new Uint8Array(gzipSync(JSON.stringify(valid))),
+      });
+      assert.equal(created.status, 201);
+      assert.equal((await created.json()).title, valid.title);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve());
+      });
+    }
   } finally {
     store.db.close();
   }
