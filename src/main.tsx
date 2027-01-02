@@ -32,34 +32,8 @@ import "@fontsource/dm-sans/700.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
 
-class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
+import { ApiError, api } from "./api";
 
-async function api(path: string, body?: unknown, method = "POST") {
-  const response = await fetch(
-    path,
-    body
-      ? {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : undefined,
-  );
-  const result = await response.json();
-  if (!response.ok)
-    throw new ApiError(
-      result.error || "Request failed. Please try again.",
-      response.status,
-    );
-  return result;
-}
 const time = (date: string) =>
   new Date(date).toLocaleString("en-GB", {
     month: "short",
